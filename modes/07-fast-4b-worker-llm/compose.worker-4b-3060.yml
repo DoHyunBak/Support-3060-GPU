@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Support-3060-GPU)
+# Mode 07: Dedicated fast 4B router/compaction worker LLM (Qwen3-4B-Instruct-2507 Q4_K_M, 32K, 2 slots).
+# Optional legacy pattern when primary GPU runs a slow single-slot LLM. Retire if using Mode 02 PEER.
+name: sub3060-worker-4b
+
+services:
+  worker-llm:
+    image: ${SUB3060_LLAMA_IMAGE:-sub3060-llama-cuda:local}
+    pull_policy: never
+    container_name: sub3060-worker-4b
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=128m"
+    ports:
+      - "127.0.0.1:18991:8080"
+    environment:
+      - "HOME=/tmp"
+      - "HF_HUB_OFFLINE=1"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_3060}"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/worker-llm/${WORKER_MODEL_FILE:-Qwen3-4B-Instruct-2507-Q4_K_M.gguf}"
+        target: /models/worker.gguf
+        read_only: true
+        bind: {create_host_path: false}
+    entrypoint: ["/app/llama-server"]
+    command:
+      - "-m"
+      - "/models/worker.gguf"
+      - "--alias"
+      - "worker-4b"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8080"
+      - "-np"
+      - "2"
+      - "-ngl"
+      - "99"
+      - "-c"
+      - "32768"
+      - "-fa"
+      - "on"
+      - "--cache-type-k"
+      - "q8_0"
+      - "--cache-type-v"
+      - "q8_0"
+      - "--temp"
+      - "0.7"
+      - "--top-p"
+      - "0.9"
+      - "--jinja"
+      - "--offline"
+      - "-b"
+      - "2048"
+      - "-ub"
+      - "1024"
+      - "-t"
+      - "4"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_3060:?set GPU_3060 in docker/.env}"]
+              capabilities: [gpu]

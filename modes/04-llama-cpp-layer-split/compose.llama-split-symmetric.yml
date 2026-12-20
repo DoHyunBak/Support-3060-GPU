@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Support-3060-GPU)
+# Mode 04A: Symmetric layer split (9,9) for llama.cpp CUDA (Primary GPU + RTX 3060).
+# Supports 256K q4_0 (or 128K q8_0 + mmproj) with DFlash-2 speculative decoding.
+name: sub3060-llama-sym
+
+services:
+  llama-sym:
+    image: ${SUB3060_LLAMA_IMAGE:-sub3060-llama-cuda:local}
+    pull_policy: never
+    container_name: sub3060-llama-sym
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    shm_size: "2g"
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
+    ports:
+      - "127.0.0.1:18990:18990"
+    environment:
+      - "HOME=/tmp"
+      - "HF_HUB_OFFLINE=1"
+      - "TRANSFORMERS_OFFLINE=1"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_PRIMARY},${GPU_3060}"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/gguf"
+        target: /models
+        read_only: true
+        bind: {create_host_path: false}
+    entrypoint: ["/app/llama-server"]
+    command:
+      - "-m"
+      - "/models/${LLAMA_MAIN_GGUF:-model-30b-Q4_K.gguf}"
+      - "--model-draft"
+      - "/models/${LLAMA_DRAFT_GGUF:-dflash-draft-Q4_K.gguf}"
+      - "--spec-type"
+      - "draft-dflash"
+      - "--spec-draft-n-max"
+      - "15"
+      - "--spec-draft-ngl"
+      - "999"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "18990"
+      - "-ngl"
+      - "999"
+      - "--split-mode"
+      - "layer"
+      - "--tensor-split"
+      - "9,9"
+      - "-c"
+      - "262144"
+      - "-fa"
+      - "on"
+      - "-ctk"
+      - "q4_0"
+      - "-ctv"
+      - "q4_0"
+      - "--jinja"
+      - "--reasoning"
+      - "auto"
+      - "--offline"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids:
+                - "${GPU_PRIMARY:?set GPU_PRIMARY in docker/.env}"
+                - "${GPU_3060:?set GPU_3060 in docker/.env}"
+              capabilities: [gpu]

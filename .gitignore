@@ -1,0 +1,44 @@
+# Model packs and large weights
+*.basalt
+*.gguf
+*.safetensors
+*.bin
+*.onnx
+
+# Outputs, caches, and logs
+outputs/
+cache/
+logs/
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets, keys, and local databases
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.der
+*.keystore
+*.jks
+id_rsa*
+id_ed25519*
+.npmrc
+.netrc
+credentials.json
+service-account*.json
+client_secret*.json
+*.sqlite3
+*.db
+
+# OS metadata
+.DS_Store
+Thumbs.db

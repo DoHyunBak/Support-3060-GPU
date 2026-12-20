@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Support-3060-GPU)
+# Mode 05: Dedicated Qwen3-TTS (1.7B BF16, SDPA) pinned strictly to RTX 3060.
+# Mutually exclusive with Mode 02 (PEER) and Supertonic 3 (shares loopback port 18995).
+# Security note: tmpfs omits `noexec` because PyTorch/numba/matplotlib may load JIT objects from /tmp.
+name: sub3060-qwen3-tts
+
+services:
+  qwen3-tts:
+    image: ${SUB3060_QWEN3_TTS_IMAGE:-sub3060-qwen3-tts:local}
+    pull_policy: never
+    container_name: sub3060-qwen3-tts
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,nosuid,nodev,size=1g"
+      - "/app/tmp:rw,nosuid,nodev,size=1g"
+    ports:
+      - "127.0.0.1:18995:18995"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/qwen3-tts/cache"
+        target: /app/cache/huggingface
+        bind: {create_host_path: false}
+    environment:
+      - "QWEN_TTS_MODEL=${QWEN_TTS_MODEL:-Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice}"
+      - "QWEN_TTS_DTYPE=bfloat16"
+      - "QWEN_TTS_DEVICE=cuda:0"
+      - "QWEN_TTS_ATTN=sdpa"
+      - "QWEN_TTS_DEFAULT_SPEAKER=${QWEN_TTS_DEFAULT_SPEAKER:-Sohee}"
+      - "QWEN_TTS_DEFAULT_LANGUAGE=${QWEN_TTS_DEFAULT_LANGUAGE:-Korean}"
+      - "QWEN_TTS_MAX_CHARS=1200"
+      - "QWEN_TTS_LOAD_ON_STARTUP=1"
+      - "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True,max_split_size_mb:128"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_3060}"
+      - "HF_HOME=/app/cache/huggingface"
+      - "XDG_CACHE_HOME=/app/cache/huggingface/xdg"
+      - "NUMBA_CACHE_DIR=/tmp/numba"
+      - "MPLCONFIGDIR=/tmp/matplotlib"
+      - "TMPDIR=/app/tmp"
+      - "HOME=/tmp"
+      - "HF_HUB_OFFLINE=1"
+      - "HF_HUB_DISABLE_TELEMETRY=1"
+      - "HF_HUB_DISABLE_IMPLICIT_TOKEN=1"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_3060:?set GPU_3060 in docker/.env}"]
+              capabilities: [gpu]

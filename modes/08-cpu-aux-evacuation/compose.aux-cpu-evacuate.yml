@@ -1,0 +1,172 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Support-3060-GPU)
+# Mode 08: Zero-VRAM CPU evacuation for Embed, STT, TTS, and Rerank.
+# Frees 100% of RTX 3060 (12,288 MiB) for Mode 03 (768K Dense Split) or Mode 06 (SDXL).
+name: sub3060-aux-cpu
+
+services:
+  aux-embed-cpu:
+    image: ${SUB3060_EMBED_IMAGE:-sub3060-llama-cpu:local}
+    pull_policy: never
+    container_name: sub3060-embed-cpu
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=256m"
+    environment:
+      - "HOME=/tmp"
+      - "CUDA_VISIBLE_DEVICES="
+      - "HF_HUB_OFFLINE=1"
+    ports:
+      - "127.0.0.1:18993:8080"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/embeddinggemma-2-gguf"
+        target: /models
+        read_only: true
+        bind: {create_host_path: false}
+    entrypoint: ["/app/llama-server"]
+    command:
+      - "-m"
+      - "/models/embeddinggemma-2-Q8_0.gguf"
+      - "--alias"
+      - "embeddinggemma-2"
+      - "--embeddings"
+      - "--pooling"
+      - "mean"
+      - "-c"
+      - "4096"
+      - "-b"
+      - "4096"
+      - "-ub"
+      - "4096"
+      - "-ngl"
+      - "0"
+      - "-fa"
+      - "off"
+      - "-t"
+      - "6"
+      - "--parallel"
+      - "4"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8080"
+
+  aux-stt-cpu:
+    image: ${SUB3060_STT_CPU_IMAGE:-sub3060-whisper-cpu:local}
+    pull_policy: never
+    container_name: sub3060-stt-cpu
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
+    environment:
+      - "HOME=/tmp"
+      - "CUDA_VISIBLE_DEVICES="
+    ports:
+      - "127.0.0.1:18994:18994"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/whisper-cpp"
+        target: /models
+        read_only: true
+        bind: {create_host_path: false}
+    command:
+      - "-m"
+      - "/models/${STT_MODEL_FILE:-ggml-small-q8_0.bin}"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "18994"
+      - "-t"
+      - "6"
+      - "-l"
+      - "auto"
+      - "-nf"
+
+  aux-tts-cpu:
+    image: ${SUB3060_TTS_CPU_IMAGE:-sub3060-supertonic-cpu:local}
+    pull_policy: never
+    container_name: sub3060-tts-cpu
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
+    environment:
+      - "HOME=/tmp"
+      - "CUDA_VISIBLE_DEVICES="
+      - "TTS_DEVICE=cpu"
+      - "OMP_NUM_THREADS=4"
+      - "ORT_INTRA_OP_NUM_THREADS=4"
+    ports:
+      - "127.0.0.1:18995:18995"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/supertonic-3"
+        target: /app/models
+        read_only: true
+        bind: {create_host_path: false}
+
+  aux-rerank-cpu:
+    image: ${SUB3060_RERANK_CPU_IMAGE:-sub3060-rerank-cpu:local}
+    pull_policy: never
+    container_name: sub3060-rerank-cpu
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
+    environment:
+      - "HOME=/tmp"
+      - "CUDA_VISIBLE_DEVICES="
+      - "RERANK_DEVICE=cpu"
+      - "RERANK_THREADS=4"
+      - "OMP_NUM_THREADS=4"
+    ports:
+      - "127.0.0.1:18996:18996"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/mmarco-reranker"
+        target: /app/models
+        read_only: true
+        bind: {create_host_path: false}

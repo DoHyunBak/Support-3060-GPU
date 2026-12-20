@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Support-3060-GPU)
+# Mode 02: Dual-GPU Basalt Expert-Tier PEER overlay (Primary GPU + RTX 3060).
+# Attach this overlay to your hardened base Basalt service (read_only: true, cap_drop: [ALL],
+# no-new-privileges:true, non-root user, ipc: private, 127.0.0.1 host binding).
+# CUDA_DEVICE_ORDER=PCI_BUS_ID guarantees container GPU 0 = primary, GPU 1 = RTX 3060.
+services:
+  basalt-llm:
+    environment:
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_PRIMARY},${GPU_3060}"
+    deploy:
+      resources:
+        reservations:
+          devices: !override
+            - driver: nvidia
+              device_ids:
+                - "${GPU_PRIMARY:?set GPU_PRIMARY in docker/.env}"
+                - "${GPU_3060:?set GPU_3060 in docker/.env}"
+              capabilities: [gpu]

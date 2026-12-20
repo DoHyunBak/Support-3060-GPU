@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Support-3060-GPU)
+# Mode 04B: Asymmetric layer split (36,64) leaving headroom on Primary GPU or RTX 3060 (~22.5 GiB usable).
+# Pair with EmbeddingGemma 2 (~0.65 GiB) without exhausting either 12 GB card.
+name: sub3060-llama-asym
+
+services:
+  llama-asym:
+    image: ${SUB3060_LLAMA_IMAGE:-sub3060-llama-cuda:local}
+    pull_policy: never
+    container_name: sub3060-llama-asym
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    shm_size: "2g"
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
+    ports:
+      - "127.0.0.1:18990:18990"
+    environment:
+      - "HOME=/tmp"
+      - "HF_HUB_OFFLINE=1"
+      - "TRANSFORMERS_OFFLINE=1"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_PRIMARY},${GPU_3060}"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/gguf"
+        target: /models
+        read_only: true
+        bind: {create_host_path: false}
+    entrypoint: ["/app/llama-server"]
+    command:
+      - "-m"
+      - "/models/${LLAMA_ASYM_GGUF:-model-mini-Q4_K_M.gguf}"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "18990"
+      - "-np"
+      - "1"
+      - "--device"
+      - "CUDA0,CUDA1"
+      - "--split-mode"
+      - "layer"
+      - "--tensor-split"
+      - "${TENSOR_SPLIT:-36,64}"
+      - "-ngl"
+      - "99"
+      - "--fit"
+      - "off"
+      - "-c"
+      - "${CTX_SIZE:-131072}"
+      - "-fa"
+      - "on"
+      - "-ctk"
+      - "q4_0"
+      - "-ctv"
+      - "q4_0"
+      - "-b"
+      - "1024"
+      - "-ub"
+      - "256"
+      - "--cache-ram"
+      - "8192"
+      - "--slot-prompt-similarity"
+      - "0.5"
+      - "-t"
+      - "6"
+      - "--jinja"
+      - "--reasoning"
+      - "auto"
+      - "--offline"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids:
+                - "${GPU_PRIMARY:?set GPU_PRIMARY in docker/.env}"
+                - "${GPU_3060:?set GPU_3060 in docker/.env}"
+              capabilities: [gpu]

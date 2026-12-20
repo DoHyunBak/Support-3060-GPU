@@ -1,0 +1,27 @@
+# 00. GPU UUID Pinning & RTX 3060 12GB VRAM Budgeting
+
+**Language:** English | [한국어](ko/00-gpu-pinning-and-vram-budget.md) | [日本語](ja/00-gpu-pinning-and-vram-budget.md)
+
+## 1. Never Hardcode Numeric GPU Indices (`0`, `1`)
+
+Driver updates, slot changes, and reboot order can swap `nvidia-smi` indices `0` and `1`. Every Compose file here enforces:
+
+1. Pin `device_ids` and `CUDA_VISIBLE_DEVICES` strictly via **UUID env vars** (`${GPU_PRIMARY}`, `${GPU_3060}`).
+2. Set **`CUDA_DEVICE_ORDER=PCI_BUS_ID`** inside every multi-GPU container so GPU `0` = primary, GPU `1` = RTX 3060.
+
+## 2. RTX 3060 (`12,288 MiB`) Budget Matrix
+
+| Combination | Contents | Idle / Peak VRAM | Free Margin |
+| --- | --- | ---: | ---: |
+| Mode 01 alone | Embed + STT + Supertonic 3 + Rerank | `~1.7–2.59 GiB` | `~9.5 GiB` |
+| Mode 01 + Mode 02 | 4 Aux + Basalt 5-slot PEER (`peer-reserve-mib=2048`) | `9,906–10,417 MiB` | `~1.8–2.3 GiB` |
+| Mode 08 + Mode 03 | Aux on CPU + 30B Dense layers `19–51` (`768K`) | `10,957 / 10,973 MiB` | `955 MiB` |
+| Mode 06 + Embed (Plan A) | Animagine XL 4.0 Opt (`bf16` + tiling) + EmbeddingGemma 2 | `~9.15 / ~10.6 GiB` | `~1.5 GiB` |
+| Mode 05 alone | Qwen3-TTS 1.7B BF16 (`sdpa`) | Dedicated | Model-dependent |
+| Mode 07 alone | Qwen3-4B-Instruct-2507 (`32K`, 2 slots) | `~4.0 GiB` | `~8.0 GiB` |
+
+## 3. Hardening Baseline
+
+- All published host ports bind strictly to **`127.0.0.1`** (example ports `18990–18998`).
+- Standalone Compose stacks enforce `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, non-root `user`, `pids_limit`, `ipc: private`, and `pull_policy: never`.
+- Non-JIT services (Modes `01`, `04`, `07`, `08`) enforce `noexec` on `tmpfs`; JIT stacks (Modes `05`, `06`) keep `nosuid,nodev` while permitting compiled kernel execution.

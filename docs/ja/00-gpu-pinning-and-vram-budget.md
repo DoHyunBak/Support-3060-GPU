@@ -1,0 +1,27 @@
+# 00. GPU UUID 固定と RTX 3060 12GB VRAM 予算設計
+
+**言語:** [English](../00-gpu-pinning-and-vram-budget.md) | [한국어](../ko/00-gpu-pinning-and-vram-budget.md) | 日本語
+
+## 1. 数値インデックス（`0`, `1`）のハードコード禁止
+
+マルチ GPU 環境ではドライバ更新や再起動だけで `nvidia-smi` の `0` 番と `1` 番が入れ替わることがあります。全 Compose ファイルで次の 2 原則を徹底しています。
+
+1. `device_ids` と `CUDA_VISIBLE_DEVICES` には **UUID 環境変数**（`${GPU_PRIMARY}`, `${GPU_3060}`）のみを指定します。
+2. マルチ GPU コンテナでは必ず **`CUDA_DEVICE_ORDER=PCI_BUS_ID`** を指定し、コンテナ内の `GPU 0 = メイン`、`GPU 1 = RTX 3060` を固定します。
+
+## 2. RTX 3060（`12,288 MiB`）組み合わせ別 VRAM 予算表
+
+| 組み合わせ | 内訳 | アイドル / ピーク VRAM | 残り余裕 |
+| --- | --- | ---: | ---: |
+| モード 01 単体 | Embed + STT + Supertonic 3 + Rerank | `~1.7–2.59 GiB` | `~9.5 GiB` |
+| モード 01 + モード 02 | 補助 AI 4種 + Basalt 5スロット PEER（`peer-reserve-mib=2048`） | `9,906–10,417 MiB` | `~1.8–2.3 GiB` |
+| モード 08 + モード 03 | 補助 AI CPU 退避 + 30B Dense 層 `19–51`（`768K`） | `10,957 / 10,973 MiB` | `955 MiB` |
+| モード 06 + Embed (Plan A) | Animagine XL 4.0 Opt（`bf16` + タイル化）+ EmbeddingGemma 2 | `~9.15 / ~10.6 GiB` | `~1.5 GiB` |
+| モード 05 単体 | Qwen3-TTS 1.7B BF16（`sdpa`） | 専用占有 | モデル依存 |
+| モード 07 単体 | Qwen3-4B-Instruct-2507（`32K`、2スロット） | `~4.0 GiB` | `~8.0 GiB` |
+
+## 3. セキュリティ・運用の共通原則
+
+- ホスト公開ポートはすべて **`127.0.0.1` ループバック限定**です（例示ポート `18990–18998`）。
+- 可能な全コンテナで `read_only: true`、`cap_drop: [ALL]`、`no-new-privileges:true`、非 root `user`、`pids_limit`、`ipc: private`、`pull_policy: never` を適用しています。
+- JIT を伴わないモード（`01`, `04`, `07`, `08`）では `tmpfs` に `noexec` も付与し、Triton/Inductor/PyTorch JIT が必要なモード（`05`, `06`）では `nosuid,nodev` を維持しています。
