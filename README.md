@@ -4,6 +4,14 @@
 
 Nine production-verified ways to put an **RTX 3060 12GB (`sm_86`)** to work as a secondary GPU alongside a primary card (tested with RTX 5070 12GB `sm_120`). Don't let an affordable 12GB card sit idle: use it for **30B–35B dual-GPU inference, 5-slot MoE expert caching, `gpu-unlock` original-precision `BF16`/`FP16` Tensor throughput, exhaustive non-LLM 12GB full-stack presets (`S1`–`S10`), high-quality BF16 TTS, or local SDXL image generation**.
 
+## Reference Dual-GPU Rig (RTX 5070 12GB + RTX 3060 12GB)
+
+**Close-Up & Dual-GPU Support Bracket**
+
+![RTX 5070 12GB and RTX 3060 12GB dual-GPU rig angled close-up](assets/rig-5070-3060-angle.jpg)
+
+*All photos are re-encoded pixel-only with EXIF, GPS, XMP, and camera metadata stripped and verified by the sanitization scanner.*
+
 ## 9 Secondary-GPU Modes for RTX 3060 12GB
 
 | # | Mode | 3060 VRAM | Headline Role & Measured Result | Guide |
