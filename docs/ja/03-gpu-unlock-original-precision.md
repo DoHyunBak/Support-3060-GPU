@@ -35,4 +35,12 @@ CUDA_DEVICE_ORDER=PCI_BUS_ID python3 scripts/bench_3060_tensor_unlock.py --devic
 python3 scripts/bench_3060_tensor_unlock.py --self-test
 ```
 
-`BF16 / FP32` 比が `~2.8x–3.2x` なら `LOCKED_OR_STOCK`、`~5.1x–5.9x` なら `UNLOCKED` です。
+`BF16 / FP32` 比が `~2.8x–3.2x` なら `LOCKED_OR_STOCK`、`~5.1x–6.5x` なら `UNLOCKED` です。
+
+**実機検証サンプル（`[実測]`、`RTX 3060 sm_86`、`N=4096`、`10,997 / 12,288 MiB` 常駐、電力制限環境）:**
+- `BF16` Tensor（`FP32` 累算）: **`44.77 TFLOPS`** (`3.070 ms`)
+- `FP16` Tensor（`FP32` 累算）: **`43.49 TFLOPS`** (`3.160 ms`)
+- `TF32` Tensor（`FP32` 累算）: **`21.93 TFLOPS`** (`6.268 ms`)
+- `FP32` CUDA 対照: `6.93 TFLOPS` (`19.827 ms`)
+- 比率 `BF16/FP32`: **`6.46x`**（`FP16/FP32`: **`6.28x`**）→ **`UNLOCKED`**
+- 補足: `DynamicPowerManagement=3` でも常駐 CUDA ワークロードによりスリープが抑制され解放状態が維持されましたが、完全アイドル運用では `NVreg_DynamicPowerManagement=0x00` を推奨します。

@@ -53,5 +53,13 @@ python3 scripts/bench_3060_tensor_unlock.py --self-test
 
 Typical RTX 3060 12GB **`BF16 / FP32` ratio** interpretation:
 - **`~2.8x – 3.2x` (`~23–27 TFLOPS`):** `LOCKED_OR_STOCK` (half-rate cap active).
-- **`~5.1x – 5.9x` (`~44–51 TFLOPS`):** `UNLOCKED` (full-rate Tensor Core active).
+- **`~5.1x – 6.5x` (`~44–51 TFLOPS`):** `UNLOCKED` (full-rate Tensor Core active).
 - **`NOT_TARGET_ARCH`:** Blackwell (`RTX 50xx`) or other non-target GPU safely detected.
+
+**Sample Verified Host Output (`[Measured]`, `RTX 3060 sm_86`, `N=4096`, `10,997 / 12,288 MiB` resident, power-limited host):**
+- `BF16` Tensor (`FP32` accum): **`44.77 TFLOPS`** (`3.070 ms`)
+- `FP16` Tensor (`FP32` accum): **`43.49 TFLOPS`** (`3.160 ms`)
+- `TF32` Tensor (`FP32` accum): **`21.93 TFLOPS`** (`6.268 ms`)
+- `FP32` CUDA control: `6.93 TFLOPS` (`19.827 ms`)
+- Ratio `BF16/FP32`: **`6.46x`** (`FP16/FP32`: **`6.28x`**) -> **`UNLOCKED`**
+- Note: The card stayed unlocked despite `DynamicPowerManagement=3` because an active CUDA workload (`10,997 MiB` resident) kept it awake; hosts where the RTX 3060 drops to zero active processes should still set `NVreg_DynamicPowerManagement=0x00`.

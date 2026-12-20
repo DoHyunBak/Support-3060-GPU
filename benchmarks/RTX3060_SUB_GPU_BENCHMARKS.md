@@ -61,7 +61,20 @@ Combined across all 1–5 slot sweeps: **`135/135` requests, `0` errors, `135/13
 | `sub3060-rerank` | `mMARCO` ONNX CUDA (`FP16`) | `350 MiB` |
 | **Total (`S2`)** | **4 services live simultaneously on RTX 3060** | **`6,230 MiB`** (`1,998 MiB` excl. Qwen3-TTS) |
 
-## 8. `gpu-unlock` RTX 3060 Tensor Core Reference Gains (`[Reference]`)
+## 8. `gpu-unlock` RTX 3060 Tensor Core Results (`[Measured]` & `[Reference]`)
+
+### 8A. Host-Measured Unlocked Run (`RTX 3060 sm_86`, `N=4096`, `[Measured]`)
+
+Measured live on the dual-GPU host (`gpu_unlock` kernel module loaded, `10,997 / 12,288 MiB` resident, `915 MiB` free, `DynamicPowerManagement=3`, power-limited host — active CUDA workload kept the card out of RTD3 sleep):
+
+| Precision Mode | Measured Throughput | Latency (`ms/iter`) | Ratio vs `FP32` | Verdict |
+| --- | ---: | ---: | ---: | :---: |
+| `BF16` Tensor (`FP32` accum) | **`44.77 TFLOPS`** | `3.070 ms` | **`6.46x`** | **`UNLOCKED`** |
+| `FP16` Tensor (`FP32` accum) | **`43.49 TFLOPS`** | `3.160 ms` | **`6.28x`** | **`UNLOCKED`** |
+| `TF32` Tensor (`FP32` accum) | **`21.93 TFLOPS`** | `6.268 ms` | `3.16x` | **`UNLOCKED`** |
+| `FP32` CUDA Control (non-Tensor) | `6.93 TFLOPS` | `19.827 ms` | `1.00x` | Control |
+
+### 8B. Upstream Before / After Reference (`[Reference]`)
 
 Upstream [`Zagitta/gpu-unlock`](https://github.com/Zagitta/gpu-unlock) (`GPL-2.0-only`, not bundled) community reference measurements for RTX 3060 12GB (`FP32` accumulation):
 

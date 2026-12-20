@@ -53,5 +53,13 @@ python3 scripts/bench_3060_tensor_unlock.py --self-test
 
 RTX 3060 12GB 기준 **`BF16 / FP32` 비율** 판정표:
 - **`~2.8배 ~ 3.2배` (`~23~27 TFLOPS`):** `LOCKED_OR_STOCK` (절반 속도 제한 상태).
-- **`~5.1배 ~ 5.9배` (`~44~51 TFLOPS`):** `UNLOCKED` (전체 텐서 코어 속도 활성).
+- **`~5.1배 ~ 6.5배` (`~44~51 TFLOPS`):** `UNLOCKED` (전체 텐서 코어 속도 활성).
 - **`NOT_TARGET_ARCH`:** Blackwell(`RTX 50xx`) 등 비대상 GPU 감지.
+
+**실제 호스트 실측 샘플 (`[실측]`, `RTX 3060 sm_86`, `N=4096`, `10,997 / 12,288 MiB` 상주, 전력 제한 환경):**
+- `BF16` 텐서 (`FP32` 누적): **`44.77 TFLOPS`** (`3.070 ms`)
+- `FP16` 텐서 (`FP32` 누적): **`43.49 TFLOPS`** (`3.160 ms`)
+- `TF32` 텐서 (`FP32` 누적): **`21.93 TFLOPS`** (`6.268 ms`)
+- `FP32` CUDA 대조군: `6.93 TFLOPS` (`19.827 ms`)
+- 비율 `BF16/FP32`: **`6.46x`** (`FP16/FP32`: **`6.28x`**) -> **`UNLOCKED`**
+- 참고: 측정 당시 `DynamicPowerManagement=3`이었으나, 상주 CUDA 워크로드(`10,997 MiB`)가 카드를 깨워 두어 절전 해제가 발생하지 않았습니다. 보조 GPU 프로세스가 완전히 0개가 되는 유휴 환경에서는 `NVreg_DynamicPowerManagement=0x00` 고정을 권장합니다.

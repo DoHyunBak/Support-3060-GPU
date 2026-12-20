@@ -61,7 +61,20 @@
 | `sub3060-rerank` | `mMARCO` ONNX CUDA（`FP16`） | `350 MiB` |
 | **合計（`S2`）** | **RTX 3060 4 サービス同時常駐** | **`6,230 MiB`**（Qwen3-TTS 除外 `1,998 MiB`） |
 
-## 8. `gpu-unlock` RTX 3060 Tensor Core 参考値（`[参考値]`）
+## 8. `gpu-unlock` RTX 3060 Tensor Core 結果（`[実測]`・`[参考値]`）
+
+### 8A. ホスト解放状態の実測（`RTX 3060 sm_86`、`N=4096`、`[実測]`）
+
+デュアル GPU ホストでの実測値です（`gpu_unlock` ロード済み、`10,997 / 12,288 MiB` 常駐・空き `915 MiB`、`DynamicPowerManagement=3`、電力制限環境 — 常駐 CUDA 処理により RTD3 スリープに入らず解放状態を維持）:
+
+| 精度モード | 実測スループット | レイテンシ (`ms/iter`) | `FP32` 比 | 判定 |
+| --- | ---: | ---: | ---: | :---: |
+| `BF16` Tensor（`FP32` 累算） | **`44.77 TFLOPS`** | `3.070 ms` | **`6.46x`** | **`UNLOCKED`** |
+| `FP16` Tensor（`FP32` 累算） | **`43.49 TFLOPS`** | `3.160 ms` | **`6.28x`** | **`UNLOCKED`** |
+| `TF32` Tensor（`FP32` 累算） | **`21.93 TFLOPS`** | `6.268 ms` | `3.16x` | **`UNLOCKED`** |
+| `FP32` CUDA 対照（非 Tensor） | `6.93 TFLOPS` | `19.827 ms` | `1.00x` | 対照 |
+
+### 8B. 上流の前後参考値（`[参考値]`）
 
 上流 [`Zagitta/gpu-unlock`](https://github.com/Zagitta/gpu-unlock)（`GPL-2.0-only`、非同梱）の公開参考値（`FP32` 累算基準）:
 
