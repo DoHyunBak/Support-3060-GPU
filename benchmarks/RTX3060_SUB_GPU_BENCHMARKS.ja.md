@@ -50,3 +50,27 @@
 - `Animagine XL 4.0 Opt`（`bfloat16` + VAE タイル化/スライス）: アイドル `~8.5 GiB` / ピーク `~10.0 GiB`
 - 任意 `EmbeddingGemma 2`: `~0.65 GiB`
 - 合計: アイドル `~9.15 GiB` / ピーク `~10.6 GiB`（`12,288 MiB` に対し約 `1.5 GiB` 余裕）
+
+## 7. 実測 非 LLM 4 種 + Qwen3-TTS 1.7B BF16（`Combo S2`, `[実測]`）
+
+| サービス | モデル / 精度 | 実測常駐 VRAM |
+| --- | --- | ---: |
+| `sub3060-qwen3-tts` | `Qwen3-TTS-12Hz-1.7B-CustomVoice`（`bfloat16`, `sdpa`） | `4,232 MiB` |
+| `sub3060-stt` | `whisper.cpp` CUDA | `888 MiB` |
+| `sub3060-embed` | `embeddinggemma-2-Q8_0.gguf` | `760 MiB` |
+| `sub3060-rerank` | `mMARCO` ONNX CUDA（`FP16`） | `350 MiB` |
+| **合計（`S2`）** | **RTX 3060 4 サービス同時常駐** | **`6,230 MiB`**（Qwen3-TTS 除外 `1,998 MiB`） |
+
+## 8. `gpu-unlock` RTX 3060 Tensor Core 参考値（`[参考値]`）
+
+上流 [`Zagitta/gpu-unlock`](https://github.com/Zagitta/gpu-unlock)（`GPL-2.0-only`、非同梱）の公開参考値（`FP32` 累算基準）:
+
+| 指標 | 標準半速 | 解放後 | 改善率 |
+| --- | ---: | ---: | ---: |
+| `BF16` / `FP16` Tensor GEMM（`FP32` 累算） | `~23.7–27.0 TFLOPS` | `~44.4–51.0 TFLOPS` | **`+85%–87%`** |
+| `TF32` Tensor GEMM（`FP32` 累算） | `~11.9–12.0 TFLOPS` | `~21.8 TFLOPS` | **`+82%–83%`** |
+| `FP32` CUDA 対照（非 Tensor） | `~8.4–8.7 TFLOPS` | `~8.7 TFLOPS` | `~0%`（変化なし） |
+
+```bash
+CUDA_DEVICE_ORDER=PCI_BUS_ID python3 scripts/bench_3060_tensor_unlock.py --device 0 --size 4096
+```

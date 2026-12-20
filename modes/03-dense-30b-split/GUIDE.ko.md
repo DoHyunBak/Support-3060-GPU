@@ -18,4 +18,4 @@
 - `T=1` 디코드 (`--spec 0`): **`26.8 t/s`** (초기 스칼라 FMA `13.6 t/s` 대비 2배)
 - **선행 조건:** `768K`(`vram-reserve-mib=256`) 기동 전 [모드 08](../08-cpu-aux-evacuation/GUIDE.ko.md)로 보조 AI 4종을 CPU로 대피시키세요.
 
-패치 스크립트, CUDA 13 빌더 Dockerfile, 7가지 근본 원인 분석은 자매 저장소 **[Basalt-Mixed-GPU](https://github.com/DoHyunBak/Basalt-Mixed-GPU)**에 수록되어 있습니다.
+패치 스크립트, CUDA 13 빌더 Dockerfile, 7가지 근본 원인 분석은 자매 저장소 **[Basalt-Mixed-GPU](https://github.com/DoHyunBak/Basalt-Mixed-GPU)**에 수록되어 있습니다. Ampere BF16 텐서 코어 프리필·검증 가속은 [03-gpu-unlock-original-precision.md](../../docs/ko/03-gpu-unlock-original-precision.md)를 참고하세요.

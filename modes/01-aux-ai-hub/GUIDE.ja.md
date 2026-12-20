@@ -21,4 +21,4 @@ RAG 埋め込み、STT、軽量 TTS、リランカーを RTX 3060 12GB に常駐
 docker compose --env-file docker/.env -f modes/01-aux-ai-hub/compose.aux-3060-gpu.yml up -d
 ```
 
-モード 03（`768K` 分割）やモード 06（SDXL）へ 3060 全体を渡す場合は [モード 08](../08-cpu-aux-evacuation/GUIDE.ja.md) へ切り替えてください。
+モード 03（`768K` 分割）やモード 06（SDXL）へ 3060 全体を渡す場合は [モード 08](../08-cpu-aux-evacuation/GUIDE.ja.md) へ切り替えてください。非 LLM フルスタック構成は [04-non-llm-12gb-fullstack-matrix.md](../../docs/ja/04-non-llm-12gb-fullstack-matrix.md) を参照してください。

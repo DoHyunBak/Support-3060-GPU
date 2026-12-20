@@ -8,7 +8,8 @@
 2. **32 GB RAM での `512K` KV プール上限（`~400K`）:** `200K x 5` のように合計アクティブ KV がプールを超えると退避が発生し、合計速度が `~12 t/s` まで急落します。`~400K` 以内に抑えてください。
 3. **30B Dense `sm_120 + sm_86` 分割の 7 つの原因:** 未パッチの `basalt v0.10.0` は異種アーキ拒否、TMA 不在、`window_gemm` occupancy デバイス誤認、DFlash-2 イベント漏れ、スカラー FMA 遅延（`984.42 ms` → BF16 MMA `85.82 ms`）を起こします。詳細は [Basalt-Mixed-GPU](https://github.com/DoHyunBak/Basalt-Mixed-GPU) を参照してください。
 4. **オフライン `llama.cpp` ビルド時の `libcuda.so.1` スタブ:** `--network none` 環境では `/usr/local/cuda/lib64/stubs` をビルド時のみリンクし、ランタイムイメージには含めないでください。
-5. **PyTorch 断片化対策:** モード 05・06 では `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True,max_split_size_mb:128` と `ENABLE_VAE_BF16_NO_UPCAST=1` が 12 GB での OOM 防止に直結します。
+5. **PyTorch 断片化対策:** モード 05・06・09 では `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True,max_split_size_mb:128` と `ENABLE_VAE_BF16_NO_UPCAST=1` が 12 GB での OOM 防止に直結します。
+6. **待機中のサブ GPU で `gpu-unlock` が戻る問題:** `NVreg_DynamicPowerManagement=0x00` を設定し、`scripts/bench_3060_tensor_unlock.py` で確認してください（[03-gpu-unlock-original-precision.md](03-gpu-unlock-original-precision.md)）。
 
 ## 2. 検証後に退役・保留した構成
 

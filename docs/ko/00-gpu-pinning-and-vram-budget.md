@@ -17,11 +17,13 @@
 | 모드 01 + 모드 02 | 보조 AI 4종 + Basalt 5슬롯 PEER (`peer-reserve-mib=2048`) | `9,906–10,417 MiB` | `~1.8–2.3 GiB` |
 | 모드 08 + 모드 03 | 보조 AI CPU 대피 + 30B Dense 레이어 `19–51` (`768K`) | `10,957 / 10,973 MiB` | `955 MiB` |
 | 모드 06 + Embed (Plan A) | Animagine XL 4.0 Opt (`bf16` + 타일링) + EmbeddingGemma 2 | `~9.15 / ~10.6 GiB` | `~1.5 GiB` |
-| 모드 05 단독 | Qwen3-TTS 1.7B BF16 (`sdpa`) | 전용 점유 | 모델별 가변 |
+| 모드 05 단독 | Qwen3-TTS 1.7B BF16 (`sdpa`) | `4,232 / 4,850 MiB` (`[실측]` 유휴) | `~7.4 GiB` |
+| 모드 09 (`S2`) | Embed Q8 + Whisper small Q8 + Rerank + Qwen3-TTS 1.7B BF16 | **`6,230 / 6,848 MiB`** (`[실측]` 유휴) | `~5.4 GiB` |
+| 모드 09 (`S9`) | SDXL BF16 (`model_cpu_offload`) + 보조 AI 4종 전체 | `7,998 / 9,798 MiB` (`[추정]`) | `~2.5 GiB` |
 | 모드 07 단독 | Qwen3-4B-Instruct-2507 (`32K`, 2슬롯) | `~4.0 GiB` | `~8.0 GiB` |
 
 ## 3. 보안·운영 공통 원칙
 
-- 모든 호스트 포트 공개는 **`127.0.0.1` 루프백 전용**입니다(예시 포트 `18990~18998`).
+- 모든 호스트 포트 공개는 **`127.0.0.1` 루프백 전용**입니다(예시 포트 `18990~18999`).
 - 가능한 모든 컨테이너에 `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, 비루트 `user`, `pids_limit`, `ipc: private`, `pull_policy: never`를 적용했습니다.
-- JIT 컴파일이 없는 모드(`01`, `04`, `07`, `08`)는 `tmpfs`에 `noexec`까지 적용했고, Triton/Inductor/PyTorch JIT가 필요한 모드(`05`, `06`)는 `nosuid,nodev`를 유지하면서 실행 제한만 해제했습니다.
+- JIT 컴파일이 없는 모드(`01`, `04`, `07`, `08` 및 모드 `09` 내 비JIT 서비스)는 `tmpfs`에 `noexec`까지 적용했고, Triton/Inductor/PyTorch JIT가 필요한 모드(`05`, `06` 및 모드 `09` 내 TTS/SDXL 서비스)는 `nosuid,nodev`를 유지하면서 실행 제한만 해제했습니다.

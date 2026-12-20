@@ -1,0 +1,186 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Support-3060-GPU)
+# Mode 09 (Preset S4): Dual-TTS Studio (Supertonic 3 on 18995 + Qwen3-TTS 1.7B BF16 on 18997).
+# Keeps EmbeddingGemma 2 Q8, Whisper large-v3-turbo Q5, and mMARCO Rerank FP16 live (~7.34 / 7.96 GiB).
+# Security note: PyTorch TTS tmpfs omits `noexec` for JIT/numba caches; non-JIT services keep `noexec`.
+name: sub3060-s4-dual-tts
+
+services:
+  sub3060-embed:
+    image: ${SUB3060_EMBED_IMAGE:-sub3060-llama-cuda:local}
+    pull_policy: never
+    container_name: sub3060-embed
+    restart: unless-stopped
+    logging: {driver: json-file, options: {max-size: "20m", max-file: "5"}}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=256m"
+    ports: ["127.0.0.1:18993:8080"]
+    environment:
+      - "HOME=/tmp"
+      - "HF_HUB_OFFLINE=1"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_3060}"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/embeddinggemma-2-gguf"
+        target: /models
+        read_only: true
+        bind: {create_host_path: false}
+    entrypoint: ["/app/llama-server"]
+    command: ["-m", "/models/embeddinggemma-2-Q8_0.gguf", "--alias", "embeddinggemma-2", "--embeddings", "--pooling", "mean", "-c", "4096", "-b", "4096", "-ub", "4096", "-ngl", "99", "-fa", "on", "-t", "4", "--parallel", "4", "--host", "0.0.0.0", "--port", "8080"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - {driver: nvidia, device_ids: ["${GPU_3060:?set GPU_3060 in docker/.env}"], capabilities: [gpu]}
+
+  sub3060-stt:
+    image: ${SUB3060_STT_IMAGE:-sub3060-whisper-cuda:local}
+    pull_policy: never
+    container_name: sub3060-stt
+    restart: unless-stopped
+    logging: {driver: json-file, options: {max-size: "20m", max-file: "5"}}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
+    ports: ["127.0.0.1:18994:18994"]
+    environment:
+      - "HOME=/tmp"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_3060}"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/whisper-cpp"
+        target: /models
+        read_only: true
+        bind: {create_host_path: false}
+    entrypoint: ["/bin/sh", "-c", 'if command -v whisper-server >/dev/null 2>&1; then exec whisper-server "$$@"; elif [ -x /app/build/bin/whisper-server ]; then exec /app/build/bin/whisper-server "$$@"; else exec /app/whisper-server "$$@"; fi', "--"]
+    command: ["-m", "/models/${STT_TURBO_MODEL_FILE:-ggml-large-v3-turbo-q5_0.bin}", "--host", "0.0.0.0", "--port", "18994", "-t", "4", "-l", "auto", "-nf"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - {driver: nvidia, device_ids: ["${GPU_3060:?set GPU_3060 in docker/.env}"], capabilities: [gpu]}
+
+  sub3060-tts-fast:
+    image: ${SUB3060_TTS_IMAGE:-sub3060-supertonic-cuda:local}
+    pull_policy: never
+    container_name: sub3060-tts-fast
+    restart: unless-stopped
+    logging: {driver: json-file, options: {max-size: "20m", max-file: "5"}}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
+    ports: ["127.0.0.1:18995:18995"]
+    environment:
+      - "HOME=/tmp"
+      - "HF_HUB_OFFLINE=1"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_3060}"
+      - "TTS_DEVICE=cuda"
+      - "TTS_GPU_MEM_LIMIT_MB=1024"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/supertonic-3"
+        target: /app/models
+        read_only: true
+        bind: {create_host_path: false}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - {driver: nvidia, device_ids: ["${GPU_3060:?set GPU_3060 in docker/.env}"], capabilities: [gpu]}
+
+  sub3060-rerank:
+    image: ${SUB3060_RERANK_IMAGE:-sub3060-rerank-cuda:local}
+    pull_policy: never
+    container_name: sub3060-rerank
+    restart: unless-stopped
+    logging: {driver: json-file, options: {max-size: "20m", max-file: "5"}}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=512m"
+    ports: ["127.0.0.1:18996:18996"]
+    environment:
+      - "HOME=/tmp"
+      - "HF_HUB_OFFLINE=1"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_3060}"
+      - "MODEL_DIR=/app/models/mmarco"
+      - "RERANK_DEVICE=cuda"
+      - "RERANK_GPU_MEM_LIMIT_MB=1024"
+      - "RERANK_THREADS=4"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/mmarco-reranker"
+        target: /app/models
+        read_only: true
+        bind: {create_host_path: false}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - {driver: nvidia, device_ids: ["${GPU_3060:?set GPU_3060 in docker/.env}"], capabilities: [gpu]}
+
+  sub3060-tts-studio:
+    image: ${SUB3060_QWEN3_TTS_IMAGE:-sub3060-qwen3-tts:local}
+    pull_policy: never
+    container_name: sub3060-tts-studio
+    restart: unless-stopped
+    logging: {driver: json-file, options: {max-size: "20m", max-file: "5"}}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    tmpfs:
+      - "/tmp:rw,nosuid,nodev,size=1g"
+      - "/app/tmp:rw,nosuid,nodev,size=1g"
+    ports: ["127.0.0.1:${SUB3060_QWEN3_TTS_STUDIO_PORT:-18997}:18995"]
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR:?set MODELS_DIR in docker/.env}/qwen3-tts/cache"
+        target: /app/cache/huggingface
+        bind: {create_host_path: false}
+    environment:
+      - "QWEN_TTS_MODEL=${QWEN_TTS_MODEL:-Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice}"
+      - "QWEN_TTS_DTYPE=bfloat16"
+      - "QWEN_TTS_DEVICE=cuda:0"
+      - "QWEN_TTS_ATTN=sdpa"
+      - "QWEN_TTS_LOAD_ON_STARTUP=1"
+      - "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True,max_split_size_mb:128"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_3060}"
+      - "HF_HOME=/app/cache/huggingface"
+      - "NUMBA_CACHE_DIR=/tmp/numba"
+      - "MPLCONFIGDIR=/tmp/matplotlib"
+      - "TMPDIR=/app/tmp"
+      - "HOME=/tmp"
+      - "HF_HUB_OFFLINE=1"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - {driver: nvidia, device_ids: ["${GPU_3060:?set GPU_3060 in docker/.env}"], capabilities: [gpu]}

@@ -14,3 +14,5 @@
 ```bash
 docker compose --env-file docker/.env -f modes/05-qwen3-tts-dedicated/compose.qwen3-tts-3060.yml up -d
 ```
+
+Embed/STT/Rerank と併用する場合は [モード 09 (`S2`/`S3`/`S4`)](../09-non-llm-fullstack-presets/GUIDE.ja.md) と [03-gpu-unlock-original-precision.md](../../docs/ja/03-gpu-unlock-original-precision.md) を参照してください。

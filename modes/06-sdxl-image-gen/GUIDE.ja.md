@@ -21,3 +21,5 @@ RTX 3060 12GB を **`Animagine XL 4.0 Opt`**（`bfloat16`, `dpm_karras`, ルー�
 ```bash
 docker compose --env-file docker/.env -f modes/06-sdxl-image-gen/compose.sdxl-3060.yml up -d
 ```
+
+補助 AI 4 種と SDXL（`enable_model_cpu_offload`）の共存は [モード 09 (`S9`)](../09-non-llm-fullstack-presets/GUIDE.ja.md)、[03-gpu-unlock-original-precision.md](../../docs/ja/03-gpu-unlock-original-precision.md)、[04-non-llm-12gb-fullstack-matrix.md](../../docs/ja/04-non-llm-12gb-fullstack-matrix.md) を参照してください。

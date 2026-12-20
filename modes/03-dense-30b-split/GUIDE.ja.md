@@ -18,4 +18,4 @@
 - `T=1` デコード（`--spec 0`）: **`26.8 t/s`**（初期スカラー FMA `13.6 t/s` の 2 倍）
 - **前提条件:** `768K`（`vram-reserve-mib=256`）起動前に [モード 08](../08-cpu-aux-evacuation/GUIDE.ja.md) で補助 AI を CPU 退避してください。
 
-パッチャー、CUDA 13 ビルダー、7 つの根本原因解説は姉妹リポジトリ **[Basalt-Mixed-GPU](https://github.com/DoHyunBak/Basalt-Mixed-GPU)** を参照してください。
+パッチャー、CUDA 13 ビルダー、7 つの根本原因解説は姉妹リポジトリ **[Basalt-Mixed-GPU](https://github.com/DoHyunBak/Basalt-Mixed-GPU)** を参照してください。Ampere BF16 テンソルコア解放の詳細は [03-gpu-unlock-original-precision.md](../../docs/ja/03-gpu-unlock-original-precision.md) をご覧ください。

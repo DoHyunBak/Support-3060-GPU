@@ -17,11 +17,13 @@
 | モード 01 + モード 02 | 補助 AI 4種 + Basalt 5スロット PEER（`peer-reserve-mib=2048`） | `9,906–10,417 MiB` | `~1.8–2.3 GiB` |
 | モード 08 + モード 03 | 補助 AI CPU 退避 + 30B Dense 層 `19–51`（`768K`） | `10,957 / 10,973 MiB` | `955 MiB` |
 | モード 06 + Embed (Plan A) | Animagine XL 4.0 Opt（`bf16` + タイル化）+ EmbeddingGemma 2 | `~9.15 / ~10.6 GiB` | `~1.5 GiB` |
-| モード 05 単体 | Qwen3-TTS 1.7B BF16（`sdpa`） | 専用占有 | モデル依存 |
+| モード 05 単体 | Qwen3-TTS 1.7B BF16（`sdpa`） | `4,232 / 4,850 MiB`（`[実測]` アイドル） | `~7.4 GiB` |
+| モード 09（`S2`） | Embed Q8 + Whisper small Q8 + Rerank + Qwen3-TTS 1.7B BF16 | **`6,230 / 6,848 MiB`**（`[実測]` アイドル） | `~5.4 GiB` |
+| モード 09（`S9`） | SDXL BF16（`model_cpu_offload`）+ 補助 AI 4種 | `7,998 / 9,798 MiB`（`[推定]`） | `~2.5 GiB` |
 | モード 07 単体 | Qwen3-4B-Instruct-2507（`32K`、2スロット） | `~4.0 GiB` | `~8.0 GiB` |
 
 ## 3. セキュリティ・運用の共通原則
 
-- ホスト公開ポートはすべて **`127.0.0.1` ループバック限定**です（例示ポート `18990–18998`）。
+- ホスト公開ポートはすべて **`127.0.0.1` ループバック限定**です（例示ポート `18990–18999`）。
 - 可能な全コンテナで `read_only: true`、`cap_drop: [ALL]`、`no-new-privileges:true`、非 root `user`、`pids_limit`、`ipc: private`、`pull_policy: never` を適用しています。
-- JIT を伴わないモード（`01`, `04`, `07`, `08`）では `tmpfs` に `noexec` も付与し、Triton/Inductor/PyTorch JIT が必要なモード（`05`, `06`）では `nosuid,nodev` を維持しています。
+- JIT を伴わないモード（`01`, `04`, `07`, `08`、およびモード `09` の非 JIT サービス）では `tmpfs` に `noexec` も付与し、Triton/Inductor/PyTorch JIT が必要なモード（`05`, `06`、およびモード `09` の TTS/SDXL サービス）では `nosuid,nodev` を維持しています。

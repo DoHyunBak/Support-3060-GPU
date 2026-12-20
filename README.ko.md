@@ -2,9 +2,9 @@
 
 **언어:** [English](README.md) | 한국어 | [일본어 (JA)](README.ja.md)
 
-**RTX 3060 12GB (`sm_86`)**를 서브 GPU로 **한계까지 알차게 써먹는 8가지 실전 운용 모드**를 모두 정리한 공개 저장소입니다. 가성비 좋은 12GB 서브 카드를 놀리지 않고, 메인 GPU(예: RTX 5070 12GB `sm_120`)와 조합해 **중형 30B~35B 모델, 5슬롯 병렬 추론, RAG/음성 보조 AI, 고품질 TTS, SDXL 이미지 생성**까지 안정적으로 돌리는 설정과 실측 벤치마크를 그대로 담았습니다.
+**RTX 3060 12GB (`sm_86`)**를 서브 GPU로 **한계까지 알차게 써먹는 9가지 실전 운용 모드**를 모두 정리한 공개 저장소입니다. 가성비 좋은 12GB 서브 카드를 놀리지 않고, 메인 GPU(예: RTX 5070 12GB `sm_120`)와 조합해 **중형 30B~35B 모델, 5슬롯 병렬 추론, `gpu-unlock` 기반 원본 `BF16`/`FP16` 정밀도 가속, 비LLM 12GB 풀세팅 조합(`S1`–`S10`), 고품질 TTS, SDXL 이미지 생성**까지 안정적으로 돌리는 설정과 실측 벤치마크를 그대로 담았습니다.
 
-## 8가지 RTX 3060 서브 활용 모드
+## 9가지 RTX 3060 서브 활용 모드
 
 | 번호 | 모드 | 3060 VRAM 사용 | 핵심 역할 및 실측 수치 | 가이드 |
 | :---: | --- | ---: | --- | --- |
@@ -16,14 +16,19 @@
 | 06 | **SDXL / Animagine XL 4.0 전용** | `~8.5–10.6 GiB` | Plan A (`Embed` 병행 시에도 `~1.5 GiB` 여유), NVMe 컴파일 캐시 분리 | [GUIDE.ko.md](modes/06-sdxl-image-gen/GUIDE.ko.md) |
 | 07 | **고속 4B 워커 LLM (선택·구형)** | `~4 GiB` | 단일 슬롯 메인 LLM 보조용 라우팅/요약(모드 02 전환 시 퇴역 권장) | [GUIDE.ko.md](modes/07-fast-4b-worker-llm/GUIDE.ko.md) |
 | 08 | **CPU 무VRAM 대피 모드** | **`0 MiB`** | 보조 4종을 전부 CPU로 빼서 3060 12GB 전체를 모드 03·06에 양보 | [GUIDE.ko.md](modes/08-cpu-aux-evacuation/GUIDE.ko.md) |
+| 09 | **비LLM 12GB 풀세팅 (`S1`–`S10`)** | `2.6–11.3 GiB` | `S2` 고음질 음성+RAG(`6,230 MiB` `[실측]`), `S3` 원본 FP16/BF16, `S4` 듀얼 TTS, `S9` SDXL 오프로드 | [GUIDE.ko.md](modes/09-non-llm-fullstack-presets/GUIDE.ko.md) |
 
 ## 핵심 설계 문서 및 벤치마크
 
 - [00. GPU UUID 고정과 VRAM 예산 설계](docs/ko/00-gpu-pinning-and-vram-budget.md)
 - [01. 모드 전환·상호배타 매트릭스](docs/ko/01-mode-switching-matrix.md)
 - [02. 실전 삽질 교훈과 퇴역 기록](docs/ko/02-lessons-and-retirements.md)
+- [03. `gpu-unlock`과 원본 정밀도 최대 활용 가이드](docs/ko/03-gpu-unlock-original-precision.md)
+- [04. 비LLM 12GB 서브 모델 풀세팅 경우의 수 총정리](docs/ko/04-non-llm-12gb-fullstack-matrix.md)
 - [RTX 3060 서브 GPU 실측 벤치마크 총정리](benchmarks/RTX3060_SUB_GPU_BENCHMARKS.ko.md)
-- `scripts/check_3060_readiness.sh` — UUID를 노출하지 않고 여유 VRAM별 추천 모드를 진단하는 스크립트
+- `scripts/bench_3060_tensor_unlock.py` — BF16/FP16/TF32 텐서 코어 언록 판정용 MIT 벤치마크 도구
+- `scripts/vram_combo_planner.py` — 의존성 없는 비LLM 12GB 조합 경우의 수 계산·검증기
+- `scripts/check_3060_readiness.sh` — UUID 노출 없이 `gpu_unlock`·전원관리·여유 VRAM을 점검하는 진단기
 - `scripts/audit_public_sanitization.py` — 공개 푸시 전 개인정보·시크릿·Git 이력 점검 스캐너
 
 ## 빠른 시작

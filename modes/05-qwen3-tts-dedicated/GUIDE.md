@@ -14,3 +14,5 @@ Run **`Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`** (`bfloat16`, `sdpa`) strictly on 
 ```bash
 docker compose --env-file docker/.env -f modes/05-qwen3-tts-dedicated/compose.qwen3-tts-3060.yml up -d
 ```
+
+To run Qwen3-TTS 1.7B BF16 alongside Embed/STT/Rerank in one stack, see [Mode 09 (`S2`/`S3`/`S4`)](../09-non-llm-fullstack-presets/GUIDE.md) and [03-gpu-unlock-original-precision.md](../../docs/03-gpu-unlock-original-precision.md).

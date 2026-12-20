@@ -22,3 +22,5 @@ RTX 3060 12GB를 **`Animagine XL 4.0 Opt`**(`bfloat16`, `dpm_karras`, 루프백 
 ```bash
 docker compose --env-file docker/.env -f modes/06-sdxl-image-gen/compose.sdxl-3060.yml up -d
 ```
+
+보조 AI 4종을 GPU에 유지한 채 SDXL(`enable_model_cpu_offload`)을 같이 돌리거나 BF16 샘플링 속도를 높이고 싶다면 [모드 09 (`S9`)](../09-non-llm-fullstack-presets/GUIDE.ko.md), [03-gpu-unlock-original-precision.md](../../docs/ko/03-gpu-unlock-original-precision.md), [04-non-llm-12gb-fullstack-matrix.md](../../docs/ko/04-non-llm-12gb-fullstack-matrix.md)를 참고하세요.

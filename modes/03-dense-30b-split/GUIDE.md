@@ -18,4 +18,4 @@ Unpatched `basalt v0.10.0` rejects mixing Blackwell (`sm_120`) and Ampere (`sm_8
 - `T=1` decode (`--spec 0`): **`26.8 t/s`** (up from `13.6 t/s` scalar naive FMA)
 - **Prerequisite:** Evacuate Mode 01 Aux AI to CPU using [Mode 08](../08-cpu-aux-evacuation/GUIDE.md) before pushing to `768K` (`vram-reserve-mib=256`).
 
-The standalone patcher, CUDA 13 Dockerfile, and full 7-bug breakdown live in the companion repository: **https://github.com/DoHyunBak/Basalt-Mixed-GPU**.
+The standalone patcher, CUDA 13 Dockerfile, and full 7-bug breakdown live in the companion repository: **https://github.com/DoHyunBak/Basalt-Mixed-GPU**. For unlocking half-rate Ampere BF16 Tensor Cores on prefill/verify, see [03-gpu-unlock-original-precision.md](../../docs/03-gpu-unlock-original-precision.md).

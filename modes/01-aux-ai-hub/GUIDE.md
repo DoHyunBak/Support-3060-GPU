@@ -23,4 +23,4 @@ docker compose --env-file docker/.env -f modes/01-aux-ai-hub/compose.aux-3060-gp
 
 All containers enforce `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `noexec` tmpfs, and loopback-only bindings. Need 100% of the RTX 3060 for Mode 03 (`768K` split) or Mode 06 (SDXL)? Switch to [Mode 08](../08-cpu-aux-evacuation/GUIDE.md).
 
-See full VRAM budgets in [00-gpu-pinning-and-vram-budget.md](../../docs/00-gpu-pinning-and-vram-budget.md) and benchmark tables in [RTX3060_SUB_GPU_BENCHMARKS.md](../../benchmarks/RTX3060_SUB_GPU_BENCHMARKS.md).
+See full VRAM budgets in [00-gpu-pinning-and-vram-budget.md](../../docs/00-gpu-pinning-and-vram-budget.md), non-LLM full-stack combinations in [04-non-llm-12gb-fullstack-matrix.md](../../docs/04-non-llm-12gb-fullstack-matrix.md), and benchmark tables in [RTX3060_SUB_GPU_BENCHMARKS.md](../../benchmarks/RTX3060_SUB_GPU_BENCHMARKS.md).

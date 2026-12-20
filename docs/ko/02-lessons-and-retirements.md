@@ -8,7 +8,8 @@
 2. **32 GB RAM의 `512K` KV 풀 동시 상한 (`~400K`):** `200K x 5`처럼 동시 활성 KV가 `512K` 풀을 넘으면 퇴거 절벽이 생겨 합산 속도가 `~12 t/s`로 급락합니다. 동시 활성 합계를 `~400K` 이내로 제한하세요.
 3. **30B Dense `sm_120 + sm_86` 분할의 7가지 원인:** 기본 `basalt v0.10.0`은 아키텍처 불일치 차단, TMA 부재, `window_gemm` 점유율 질의 디바이스 착오, DFlash-2 탭 이벤트 누락, 스칼라 FMA 지연(`984.42 ms` -> BF16 MMA `85.82 ms`) 때문에 바로 실패하거나 느려집니다. 자세한 패치는 [Basalt-Mixed-GPU](https://github.com/DoHyunBak/Basalt-Mixed-GPU)에 정리되어 있습니다.
 4. **오프라인 `llama.cpp` 빌드 `libcuda.so.1` 스텁:** `--network none` 빌드 컨테이너에는 드라이버가 없으므로 `/usr/local/cuda/lib64/stubs`의 스텁을 빌드 단계에서만 링크하고 런타임 이미지에는 넣지 마세요.
-5. **PyTorch 단편화 방지:** 모드 05·06에서는 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True,max_split_size_mb:128`과 `ENABLE_VAE_BF16_NO_UPCAST=1`이 12 GB 피크 OOM을 막는 핵심입니다.
+5. **PyTorch 단편화 방지:** 모드 05·06·09에서는 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True,max_split_size_mb:128`과 `ENABLE_VAE_BF16_NO_UPCAST=1`이 12 GB 피크 OOM을 막는 핵심입니다.
+6. **보조 GPU 유휴 후 `gpu-unlock` 해제:** PCIe 런타임 절전 기능이 켜져 있으면 휘발성 레지스터가 초기화됩니다. `NVreg_DynamicPowerManagement=0x00`을 적용하고 `scripts/bench_3060_tensor_unlock.py`로 상태를 확인하세요([03-gpu-unlock-original-precision.md](03-gpu-unlock-original-precision.md)).
 
 ## 2. 검증 후 퇴역·보류한 구성
 

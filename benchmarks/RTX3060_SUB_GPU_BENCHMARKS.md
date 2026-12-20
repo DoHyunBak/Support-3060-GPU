@@ -50,3 +50,29 @@ Combined across all 1–5 slot sweeps: **`135/135` requests, `0` errors, `135/13
 - `Animagine XL 4.0 Opt` (`bfloat16` + VAE tiling/slicing): `~8.5 GiB` idle / `~10.0 GiB` peak.
 - Optional `EmbeddingGemma 2`: `~0.65 GiB`.
 - Total: `~9.15 GiB` idle / `~10.6 GiB` peak (`~1.5 GiB` safety margin on `12,288 MiB`).
+
+## 7. Host-Measured Non-LLM 4-Service + Qwen3-TTS 1.7B BF16 (`Combo S2`, `[Measured]`)
+
+| Service | Model / Precision | Measured Resident VRAM |
+| --- | --- | ---: |
+| `sub3060-qwen3-tts` | `Qwen3-TTS-12Hz-1.7B-CustomVoice` (`bfloat16`, `sdpa`) | `4,232 MiB` |
+| `sub3060-stt` | `whisper.cpp` CUDA | `888 MiB` |
+| `sub3060-embed` | `embeddinggemma-2-Q8_0.gguf` | `760 MiB` |
+| `sub3060-rerank` | `mMARCO` ONNX CUDA (`FP16`) | `350 MiB` |
+| **Total (`S2`)** | **4 services live simultaneously on RTX 3060** | **`6,230 MiB`** (`1,998 MiB` excl. Qwen3-TTS) |
+
+## 8. `gpu-unlock` RTX 3060 Tensor Core Reference Gains (`[Reference]`)
+
+Upstream [`Zagitta/gpu-unlock`](https://github.com/Zagitta/gpu-unlock) (`GPL-2.0-only`, not bundled) community reference measurements for RTX 3060 12GB (`FP32` accumulation):
+
+| Metric | Stock / Half-Rate | Unlocked / Full-Rate | Relative Gain |
+| --- | ---: | ---: | ---: |
+| `BF16` / `FP16` Tensor GEMM (`FP32` accum) | `~23.7–27.0 TFLOPS` | `~44.4–51.0 TFLOPS` | **`+85%–87%`** |
+| `TF32` Tensor GEMM (`FP32` accum) | `~11.9–12.0 TFLOPS` | `~21.8 TFLOPS` | **`+82%–83%`** |
+| `FP32` CUDA Control (non-Tensor) | `~8.4–8.7 TFLOPS` | `~8.7 TFLOPS` | `~0%` (unchanged) |
+
+Verify your own card locally with:
+
+```bash
+CUDA_DEVICE_ORDER=PCI_BUS_ID python3 scripts/bench_3060_tensor_unlock.py --device 0 --size 4096
+```

@@ -2,9 +2,9 @@
 
 **Language:** English | [한국어](README.ko.md) | [日本語](README.ja.md)
 
-Eight production-verified ways to put an **RTX 3060 12GB (`sm_86`)** to work as a secondary GPU alongside a primary card (tested with RTX 5070 12GB `sm_120`). Don't let an affordable 12GB card sit idle: use it for **30B–35B dual-GPU inference, 5-slot MoE expert caching, RAG/voice auxiliary AI, high-quality BF16 TTS, or local SDXL image generation**.
+Nine production-verified ways to put an **RTX 3060 12GB (`sm_86`)** to work as a secondary GPU alongside a primary card (tested with RTX 5070 12GB `sm_120`). Don't let an affordable 12GB card sit idle: use it for **30B–35B dual-GPU inference, 5-slot MoE expert caching, `gpu-unlock` original-precision `BF16`/`FP16` Tensor throughput, exhaustive non-LLM 12GB full-stack presets (`S1`–`S10`), high-quality BF16 TTS, or local SDXL image generation**.
 
-## 8 Secondary-GPU Modes for RTX 3060 12GB
+## 9 Secondary-GPU Modes for RTX 3060 12GB
 
 | # | Mode | 3060 VRAM | Headline Role & Measured Result | Guide |
 | :---: | --- | ---: | --- | --- |
@@ -16,14 +16,19 @@ Eight production-verified ways to put an **RTX 3060 12GB (`sm_86`)** to work as 
 | 06 | **SDXL / Animagine XL 4.0** | `~8.5–10.6 GiB` | Plan A (`~1.5 GiB` margin with Embed), NVMe compiler cache split | [GUIDE.md](modes/06-sdxl-image-gen/GUIDE.md) |
 | 07 | **Fast 4B Worker LLM (Legacy)** | `~4 GiB` | Offloads routing/summaries from slow single-slot main LLM | [GUIDE.md](modes/07-fast-4b-worker-llm/GUIDE.md) |
 | 08 | **Zero-VRAM CPU Evacuation** | **`0 MiB`** | Moves all 4 aux services to CPU to hand 100% of 3060 VRAM to Mode 03 or 06 | [GUIDE.md](modes/08-cpu-aux-evacuation/GUIDE.md) |
+| 09 | **Non-LLM 12GB Full-Stack (`S1`–`S10`)** | `2.6–11.3 GiB` | `S2` HQ Voice+RAG (`6,230 MiB` `[Measured]`), `S3` FP16/BF16, `S4` Dual-TTS, `S9` SDXL offload | [GUIDE.md](modes/09-non-llm-fullstack-presets/GUIDE.md) |
 
 ## Docs, Benchmarks & Tools
 
 - [00. GPU UUID Pinning & VRAM Budgeting](docs/00-gpu-pinning-and-vram-budget.md)
 - [01. Mode Switching & Mutual-Exclusion Matrix](docs/01-mode-switching-matrix.md)
 - [02. Field Lessons & Retired Setups](docs/02-lessons-and-retirements.md)
+- [03. `gpu-unlock` & Original-Precision Guide](docs/03-gpu-unlock-original-precision.md)
+- [04. Non-LLM 12GB Full-Stack Matrix (`S1`–`S10`)](docs/04-non-llm-12gb-fullstack-matrix.md)
 - [RTX 3060 Secondary GPU Benchmark Compendium](benchmarks/RTX3060_SUB_GPU_BENCHMARKS.md)
-- `scripts/check_3060_readiness.sh` — checks free VRAM and suggests fitting modes without printing GPU UUIDs
+- `scripts/bench_3060_tensor_unlock.py` — MIT PyTorch GEMM verifier for BF16/FP16/TF32 Tensor Core rates (`--self-test`)
+- `scripts/vram_combo_planner.py` — zero-dependency enumerator & validator for non-LLM 12GB combinations
+- `scripts/check_3060_readiness.sh` — checks `gpu_unlock`, Runtime PM, free VRAM & fitting modes without printing GPU UUIDs
 - `scripts/audit_public_sanitization.py` — reusable pre-push privacy, secret, and Git-history scanner
 
 ## Quick Start

@@ -23,3 +23,5 @@ Dedicate the RTX 3060 12GB to local SDXL image generation (**`Animagine XL 4.0 O
 ```bash
 docker compose --env-file docker/.env -f modes/06-sdxl-image-gen/compose.sdxl-3060.yml up -d
 ```
+
+Want to keep all 4 Aux services live on GPU with SDXL (`enable_model_cpu_offload`) or speed up BF16 sampling? See [Mode 09 (`S9`)](../09-non-llm-fullstack-presets/GUIDE.md), [03-gpu-unlock-original-precision.md](../../docs/03-gpu-unlock-original-precision.md), and [04-non-llm-12gb-fullstack-matrix.md](../../docs/04-non-llm-12gb-fullstack-matrix.md).

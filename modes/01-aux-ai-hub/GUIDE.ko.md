@@ -21,4 +21,4 @@ RAG 임베딩, 음성 인식(STT), 경량 TTS, 리랭커를 RTX 3060 12GB에 상
 docker compose --env-file docker/.env -f modes/01-aux-ai-hub/compose.aux-3060-gpu.yml up -d
 ```
 
-모드 03(`768K` 분할)이나 모드 06(SDXL)에 3060 VRAM 전체를 양보해야 할 때는 [모드 08](../08-cpu-aux-evacuation/GUIDE.ko.md)로 전환하세요. 전체 VRAM 예산은 [00-gpu-pinning-and-vram-budget.md](../../docs/ko/00-gpu-pinning-and-vram-budget.md), 상세 벤치마크는 [RTX3060_SUB_GPU_BENCHMARKS.ko.md](../../benchmarks/RTX3060_SUB_GPU_BENCHMARKS.ko.md)를 참고하세요.
+모드 03(`768K` 분할)이나 모드 06(SDXL)에 3060 VRAM 전체를 양보해야 할 때는 [모드 08](../08-cpu-aux-evacuation/GUIDE.ko.md)로 전환하세요. 전체 VRAM 예산은 [00-gpu-pinning-and-vram-budget.md](../../docs/ko/00-gpu-pinning-and-vram-budget.md), 비LLM 풀세팅 조합은 [04-non-llm-12gb-fullstack-matrix.md](../../docs/ko/04-non-llm-12gb-fullstack-matrix.md), 상세 벤치마크는 [RTX3060_SUB_GPU_BENCHMARKS.ko.md](../../benchmarks/RTX3060_SUB_GPU_BENCHMARKS.ko.md)를 참고하세요.

@@ -50,3 +50,29 @@
 - `Animagine XL 4.0 Opt` (`bfloat16` + VAE 타일링/슬라이싱): 유휴 `~8.5 GiB` / 피크 `~10.0 GiB`
 - 선택 `EmbeddingGemma 2`: `~0.65 GiB`
 - 합계: 유휴 `~9.15 GiB` / 피크 `~10.6 GiB` (`12,288 MiB` 기준 여유 약 `1.5 GiB`)
+
+## 7. 실측 비LLM 4종 + Qwen3-TTS 1.7B BF16 (`Combo S2`, `[실측]`)
+
+| 서비스 | 모델 / 정밀도 | 실측 상주 VRAM |
+| --- | --- | ---: |
+| `sub3060-qwen3-tts` | `Qwen3-TTS-12Hz-1.7B-CustomVoice` (`bfloat16`, `sdpa`) | `4,232 MiB` |
+| `sub3060-stt` | `whisper.cpp` CUDA | `888 MiB` |
+| `sub3060-embed` | `embeddinggemma-2-Q8_0.gguf` | `760 MiB` |
+| `sub3060-rerank` | `mMARCO` ONNX CUDA (`FP16`) | `350 MiB` |
+| **합계 (`S2`)** | **RTX 3060 4개 서비스 동시 상주** | **`6,230 MiB`** (Qwen3-TTS 제외 `1,998 MiB`) |
+
+## 8. `gpu-unlock` RTX 3060 텐서 코어 참고 수치 (`[참고치]`)
+
+업스트림 [`Zagitta/gpu-unlock`](https://github.com/Zagitta/gpu-unlock) (`GPL-2.0-only`, 미동봉) 커뮤니티 공개 참고치 (`FP32` 누적 기준):
+
+| 지표 | 기본 절반 속도 | 언록 전체 속도 | 향상 폭 |
+| --- | ---: | ---: | ---: |
+| `BF16` / `FP16` 텐서 GEMM (`FP32` 누적) | `~23.7–27.0 TFLOPS` | `~44.4–51.0 TFLOPS` | **`+85%~87%`** |
+| `TF32` 텐서 GEMM (`FP32` 누적) | `~11.9–12.0 TFLOPS` | `~21.8 TFLOPS` | **`+82%~83%`** |
+| `FP32` CUDA 대조군 (비텐서) | `~8.4–8.7 TFLOPS` | `~8.7 TFLOPS` | `~0%` (변화 없음) |
+
+내 카드의 실제 적용 여부는 아래 명령으로 바로 측정할 수 있습니다:
+
+```bash
+CUDA_DEVICE_ORDER=PCI_BUS_ID python3 scripts/bench_3060_tensor_unlock.py --device 0 --size 4096
+```
