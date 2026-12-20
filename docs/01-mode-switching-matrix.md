@@ -13,6 +13,7 @@
 | **07 Fast 4B Worker LLM** | Primary Solo LLM | 02 PEER, 03, 04, 05, 06 |
 | **08 CPU Evacuation** | 03, 06, 05 (except port `18995` TTS) | 01, 09 (same ports `18993–18996`) |
 | **09 Non-LLM Full-Stack (`S1`–`S10`)** | Primary Solo LLM | 01, 02 PEER (except `S1`), 03, 04, 05, 06, 07, 08 |
+| **10 Drafter / `mmproj` / Telemetry** | Primary Solo LLM, 01 Aux AI Hub, 04 llama.cpp split | 02 PEER, 03 (`768K`), 06 full SDXL |
 
 ## Four Everyday Presets
 

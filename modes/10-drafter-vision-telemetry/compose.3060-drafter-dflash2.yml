@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Support-3060-GPU)
+# Hardened standalone stack: primary GPU runs the main LLM solo (CUDA0, --split-mode none),
+# while RTX 3060 (CUDA1) hosts ONLY the DFlash-2 speculative drafter (--spec-draft-device CUDA1).
+# Copy docker/.env.example -> docker/.env and set GPU_PRIMARY, GPU_3060, and MODELS_DIR.
+name: sub3060-drafter-dflash2
+
+services:
+  llama-primary-3060-dflash2:
+    image: ${SUB3060_LLAMA_IMAGE:-sub3060-llama-cuda:local}
+    pull_policy: never
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    user: "${SUB3060_UID:-1000}:${SUB3060_GID:-1000}"
+    ipc: private
+    shm_size: "1g"
+    tmpfs:
+      - "/tmp:rw,noexec,nosuid,nodev,size=1g"
+    environment:
+      - "HOME=/tmp"
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_PRIMARY},${GPU_3060}"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR}/primary-llm.gguf"
+        target: /models/primary.gguf
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: "${MODELS_DIR}/${DFLASH2_MODEL_FILE:-dflash2-Q8_0.gguf}"
+        target: /models/dflash2.gguf
+        read_only: true
+        bind: {create_host_path: false}
+    ports:
+      - "127.0.0.1:${SUB3060_LLM_PORT:-18990}:8080"
+    command:
+      - "-m"
+      - "/models/primary.gguf"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8080"
+      - "-np"
+      - "1"
+      - "--device"
+      - "CUDA0"
+      - "--split-mode"
+      - "none"
+      - "-ngl"
+      - "99"
+      - "--fit"
+      - "off"
+      - "-c"
+      - "131072"
+      - "-fa"
+      - "on"
+      - "-ctk"
+      - "q4_0"
+      - "-ctv"
+      - "q4_0"
+      - "--offline"
+      - "--jinja"
+      - "-md"
+      - "/models/dflash2.gguf"
+      - "--spec-type"
+      - "draft-dflash2"
+      - "--spec-draft-device"
+      - "CUDA1"
+      - "-ngld"
+      - "99"
+      - "--spec-draft-n-max"
+      - "7"
+      - "--spec-draft-n-ubatch"
+      - "64"
+      - "--cache-type-k-draft"
+      - "q4_0"
+      - "--cache-type-v-draft"
+      - "q4_0"
+      - "-b"
+      - "1024"
+      - "-ub"
+      - "512"
+      - "-t"
+      - "6"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids:
+                - "${GPU_PRIMARY:?set GPU_PRIMARY in docker/.env}"
+                - "${GPU_3060:?set GPU_3060 in docker/.env}"
+              capabilities: [gpu]

@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Support-3060-GPU)
+# Overlay for compose.3060-drafter-dflash2.yml (or Mode 04 llama.cpp split):
+# switches the RTX 3060 (CUDA1) speculative drafter from DFlash-2 to DSpark (MTP).
+services:
+  llama-primary-3060-dflash2:
+    environment:
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_PRIMARY},${GPU_3060}"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR}/${DSPARK_MODEL_FILE:-dspark-Q8_0.gguf}"
+        target: /models/dspark.gguf
+        read_only: true
+        bind: {create_host_path: false}
+    command:
+      - "-m"
+      - "/models/primary.gguf"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8080"
+      - "-np"
+      - "1"
+      - "--device"
+      - "CUDA0"
+      - "--split-mode"
+      - "none"
+      - "-ngl"
+      - "99"
+      - "--fit"
+      - "off"
+      - "-c"
+      - "131072"
+      - "-fa"
+      - "on"
+      - "-ctk"
+      - "q4_0"
+      - "-ctv"
+      - "q4_0"
+      - "--offline"
+      - "--jinja"
+      - "-md"
+      - "/models/dspark.gguf"
+      - "--spec-type"
+      - "draft-dspark"
+      - "--spec-draft-device"
+      - "CUDA1"
+      - "-ngld"
+      - "99"
+      - "--spec-draft-n-max"
+      - "3"
+      - "--spec-draft-n-ubatch"
+      - "64"
+      - "--cache-type-k-draft"
+      - "q4_0"
+      - "--cache-type-v-draft"
+      - "q4_0"
+      - "-b"
+      - "1024"
+      - "-ub"
+      - "512"
+      - "-t"
+      - "6"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids:
+                - "${GPU_PRIMARY:?set GPU_PRIMARY in docker/.env}"
+                - "${GPU_3060:?set GPU_3060 in docker/.env}"
+              capabilities: [gpu]

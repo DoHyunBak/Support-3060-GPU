@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Support-3060-GPU)
+# Overlay pinning multimodal vision projector (mmproj, ~0.64 GiB) strictly to RTX 3060 (CUDA1)
+# via MTMD_BACKEND_DEVICE so primary GPU VRAM stays completely untouched.
+services:
+  llama-primary-3060-dflash2:
+    environment:
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "CUDA_VISIBLE_DEVICES=${GPU_PRIMARY},${GPU_3060}"
+      - "LLAMA_ARG_MMPROJ=/models/mmproj.gguf"
+      - "MTMD_BACKEND_DEVICE=${MMPROJ_DEVICE:-CUDA1}"
+    volumes:
+      - type: bind
+        source: "${MODELS_DIR}/${MMPROJ_MODEL_FILE:-mmproj-BF16.gguf}"
+        target: /models/mmproj.gguf
+        read_only: true
+        bind: {create_host_path: false}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids:
+                - "${GPU_PRIMARY:?set GPU_PRIMARY in docker/.env}"
+                - "${GPU_3060:?set GPU_3060 in docker/.env}"
+              capabilities: [gpu]

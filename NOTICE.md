@@ -11,6 +11,7 @@
 - **PyTorch** (BSD-3-Clause) — CUDA tensor runtime referenced for Mode 05, Mode 06, Mode 09, and `scripts/bench_3060_tensor_unlock.py`.
 - **Hugging Face Diffusers** (Apache-2.0) — referenced pipeline framework for SDXL / Animagine XL 4.0 and `enable_model_cpu_offload()`.
 - **Strata** — referenced third-party inference runtime mentioned strictly in benchmark retirement notes (not bundled).
+- **ComfyUI** (GPL-3.0) — external workflow UI mentioned strictly in retirement notes (zero ComfyUI code or custom nodes bundled).
 
 ## Referenced External Tools (Not Bundled / Not Redistributed)
 
@@ -26,7 +27,7 @@
 - **Silero VAD** (MIT)
 - **`nagadomi/nunif`** (`waifu2x`, MIT)
 - **Animagine XL 4.0** (`cagliostrolab/animagine-xl-4.0`, Fair AI Public License 1.0-SD)
-- **Models & adapters requiring upstream card/license verification before use or redistribution:** **EmbeddingGemma 2**, **Qwen4-35B-A3B**, **Muse Glimmer 1.5**, **Inkling-2-Mini**, **DFlash-2**, **Supertonic 3**, **mMARCO Reranker**, **Florence-2**, **SigLIP**, **PaddleOCR**, **SDXL** (check Stability AI OpenRAIL++ terms), **IP-Adapter**, **ControlNet**, and **FLUX.1** (note distinct `dev` non-commercial vs `schnell` terms).
+- **Models & adapters requiring upstream card/license verification before use or redistribution:** **EmbeddingGemma 2**, **Qwen4-35B-A3B**, **Muse Glimmer 1.5**, **Inkling-2-Mini**, **DFlash-2**, **DSpark**, **Supertonic 3**, **mMARCO Reranker**, **Florence-2**, **SigLIP**, **PaddleOCR**, **SDXL** (check Stability AI OpenRAIL++ terms), **IP-Adapter**, **ControlNet**, and **FLUX.1** (note distinct `dev` non-commercial vs `schnell` terms).
 
 All weights remain governed by their respective upstream licenses and are downloaded separately by the user.
 

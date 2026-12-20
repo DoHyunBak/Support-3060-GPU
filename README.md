@@ -2,19 +2,19 @@
 
 **Language:** English | [한국어](README.ko.md) | [日本語](README.ja.md)
 
-Nine production-verified ways to put an **RTX 3060 12GB (`sm_86`)** to work as a secondary GPU alongside a primary card (tested with RTX 5070 12GB `sm_120`). Don't let an affordable 12GB card sit idle: use it for **30B–35B dual-GPU inference, 5-slot MoE expert caching, `gpu-unlock` original-precision `BF16`/`FP16` Tensor throughput, exhaustive non-LLM 12GB full-stack presets (`S1`–`S10`), high-quality BF16 TTS, or local SDXL image generation**.
+Ten production-verified ways to put an **RTX 3060 12GB (`sm_86`)** to work as a secondary GPU alongside a primary card (tested with RTX 5070 12GB `sm_120`). Don't let an affordable 12GB card sit idle: use it for **30B–35B dual-GPU inference, 5-slot MoE expert caching, `gpu-unlock` original-precision `BF16`/`FP16` Tensor throughput, exhaustive non-LLM 12GB full-stack presets (`S1`–`S10`), dedicated `DFlash-2`/`DSpark` drafters & `mmproj` vision offload, high-quality BF16 TTS, or local SDXL image generation**.
 
-> **Hardware Reality (Standard Consumer PCIe x4 Slot):** Most consumer motherboards wire the secondary GPU slot as a chipset **PCIe x4** lane (no dual x16 or NVLink), and every setup here is tuned with that x4 constraint in mind. Placing main LLM weights onto the RTX 3060 (Modes `02`–`04`) is closer to an **experimental stretch** to unlock larger models; in day-to-day reality, the **most important and practical role of an RTX 3060 12GB is hosting independent sub-models** (Modes `01`, `05`, `06`, `09`: Embedding, STT, TTS, Reranker, Vision/OCR, SDXL), which execute locally inside the 3060's 12GB VRAM (`360 GB/s`) with negligible PCIe x4 overhead while keeping the primary x16 GPU 100% free for the main LLM.
+> **Hardware Reality (Standard Consumer PCIe x4 Slot):** Most consumer motherboards wire the secondary GPU slot as a chipset **PCIe x4** lane (no dual x16 or NVLink), and every setup here is tuned with that x4 constraint in mind. Placing main LLM weights onto the RTX 3060 (Modes `02`–`04`) is closer to an **experimental stretch** to unlock larger models; in day-to-day reality, the **most important and practical role of an RTX 3060 12GB is hosting independent sub-models** (Modes `01`, `05`, `06`, `09`, `10`: Embedding, STT, TTS, Reranker, Vision/`mmproj`/OCR, dedicated drafters, SDXL), which execute locally inside the 3060's 12GB VRAM (`360 GB/s`) with negligible PCIe x4 overhead while keeping the primary x16 GPU 100% free for the main LLM.
 
 ## Reference Dual-GPU Rig (RTX 5070 12GB + RTX 3060 12GB)
 
-**Close-Up & Dual-GPU Support Bracket**
-
-![RTX 5070 12GB and RTX 3060 12GB dual-GPU rig angled close-up](assets/rig-5070-3060-angle.jpg)
+| Front View (Top: RTX 5070 12GB / Bottom: RTX 3060 12GB) | Close-Up & Dual-GPU Support Bracket |
+| :---: | :---: |
+| ![RTX 5070 12GB and RTX 3060 12GB dual-GPU rig front view](assets/rig-5070-3060-front.jpg) | ![RTX 5070 12GB and RTX 3060 12GB dual-GPU rig angled close-up](assets/rig-5070-3060-angle.jpg) |
 
 *All photos are re-encoded pixel-only with EXIF, GPS, XMP, and camera metadata stripped and verified by the sanitization scanner.*
 
-## 9 Secondary-GPU Modes for RTX 3060 12GB
+## 10 Secondary-GPU Modes for RTX 3060 12GB
 
 | # | Mode | 3060 VRAM | Headline Role & Measured Result | Guide |
 | :---: | --- | ---: | --- | --- |
@@ -27,6 +27,7 @@ Nine production-verified ways to put an **RTX 3060 12GB (`sm_86`)** to work as a
 | 07 | **Fast 4B Worker LLM (Legacy)** | `~4 GiB` | Offloads routing/summaries from slow single-slot main LLM | [GUIDE.md](modes/07-fast-4b-worker-llm/GUIDE.md) |
 | 08 | **Zero-VRAM CPU Evacuation** | **`0 MiB`** | Moves all 4 aux services to CPU to hand 100% of 3060 VRAM to Mode 03 or 06 | [GUIDE.md](modes/08-cpu-aux-evacuation/GUIDE.md) |
 | 09 | **Non-LLM 12GB Full-Stack (`S1`–`S10`)** | `2.6–11.3 GiB` | `S2` HQ Voice+RAG (`6,230 MiB` `[Measured]`), `S3` FP16/BF16, `S4` Dual-TTS, `S9` SDXL offload | [GUIDE.md](modes/09-non-llm-fullstack-presets/GUIDE.md) |
+| 10 | **Drafter, `mmproj`, ONNX Cap & Telemetry** | `~0.64–1.8 GiB` | `CUDA1` `DFlash-2`/`DSpark`, `MTMD_BACKEND_DEVICE` vision, `gpu_mem_limit`, `utility` NVML | [GUIDE.md](modes/10-drafter-vision-telemetry/GUIDE.md) |
 
 ## Docs, Benchmarks & Tools
 

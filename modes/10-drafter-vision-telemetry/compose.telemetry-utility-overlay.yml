@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 DoHyunBak (Support-3060-GPU)
+# Least-privilege read-only dual-GPU telemetry overlay (NVML/utility only; zero CUDA compute access).
+# Attach to a monitoring or agent service that reads VRAM, temperature, and utilization metrics.
+services:
+  telemetry-monitor:
+    environment:
+      - "CUDA_DEVICE_ORDER=PCI_BUS_ID"
+      - "GPU_PRIMARY=${GPU_PRIMARY}"
+      - "GPU_3060=${GPU_3060}"
+      - "NVIDIA_DRIVER_CAPABILITIES=utility"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids:
+                - "${GPU_PRIMARY:?set GPU_PRIMARY in docker/.env}"
+                - "${GPU_3060:?set GPU_3060 in docker/.env}"
+              capabilities: [gpu, utility]
