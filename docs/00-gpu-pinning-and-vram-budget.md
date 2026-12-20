@@ -27,3 +27,10 @@ Driver updates, slot changes, and reboot order can swap `nvidia-smi` indices `0`
 - All published host ports bind strictly to **`127.0.0.1`** (example ports `18990–18999`).
 - Standalone Compose stacks enforce `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, non-root `user`, `pids_limit`, `ipc: private`, and `pull_policy: never`.
 - Non-JIT services (Modes `01`, `04`, `07`, `08`, and non-JIT services inside Mode `09`) enforce `noexec` on `tmpfs`; JIT stacks (Modes `05`, `06`, and PyTorch TTS/SDXL services inside Mode `09`) keep `nosuid,nodev` while permitting compiled kernel execution.
+
+## 4. Consumer Motherboard PCIe x4 Slot & Sub-Model Priority
+
+Standard consumer motherboards run the primary GPU slot at `x16` from the CPU and route the secondary slot through the chipset at **PCIe x4** (limited inter-GPU bandwidth, typically host-staged transfers without P2P or NVLink). Every configuration in this repository accounts for that constraint:
+
+- **Main LLM weights on RTX 3060 (Modes `02`–`04`) — Experimental Stretch:** Offloading routed experts or dense layers across a chipset PCIe x4 link is tuned to minimize cross-card traffic, and serves primarily as an experimental way to fit larger models on modest hardware.
+- **Independent Sub-Models on RTX 3060 (Modes `01`, `05`, `06`, `09`) — Primary Daily Role:** Embedding, mMARCO Reranker, Whisper STT, Supertonic 3 / Qwen3-TTS, Vision/OCR, and SDXL exchange only tiny HTTP/audio/prompt payloads across PCIe x4 while executing entirely inside the RTX 3060's `360 GB/s` local GDDR6. Hosting sub-models delivers the highest stability, lowest bottleneck, and best everyday value on a consumer x4 dual-GPU rig.
